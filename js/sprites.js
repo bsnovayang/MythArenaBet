@@ -232,7 +232,7 @@ const ENGINES = {
     state(b) {
       if (b.dead) return 'idle';
       const s = b.skill;
-      if (s) return s.phase === 'wind' ? 'roar' : s.phase === 'rise' ? 'fly' : s.phase === 'slam' ? 'slam' : 'stone';
+      if (s) return s.phase === 'burst' ? 'roar' : 'stone';                      // 護體中是石像，爆開時張翼
       if (b.stone) return 'stone';
       if (b.flying || !b.onGround) return 'fly';
       if (b.atkT > 0) return 'attack';

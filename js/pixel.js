@@ -188,6 +188,18 @@ function drawSkillFx(F, t, behind) {
       const rx = v.r * (.25 + k * .9), ry = 4 + k * 9;
       for (let i = 0; i < 110; i++) { const a = i / 110 * 6.283, s = Math.sin(a); if (s > .2) continue; PXB.set(v.x + Math.cos(a) * rx, v.y + s * ry, k < .5 ? '#fff4d8' : '#c8b898'); }
       if (k < .3) for (let i = -2; i <= 2; i++) PXB.line(v.x + i * 6, v.y, v.x + i * 9, v.y + 3 + Math.abs(i), '#3a2e24');   // 地面裂痕
+    } else if (v.kind === 'shell' && !behind) {                        // 石化：石屑往身上收攏
+      for (let i = 0; i < 18; i++) {
+        const a = R(i, 3) * 6.283, r = (1 - k) * 26 + 4;
+        PXB.set(v.x + Math.cos(a) * r, v.y - v.h / 2 + Math.sin(a) * r * .9, i % 2 ? '#d8d0b8' : '#8a8478');
+      }
+    } else if (v.kind === 'shards' && !behind) {                       // 碎石爆發：石塊往外飛
+      for (let i = 0; i < v.n; i++) {
+        const a = R(i, v.seed) * 6.283, sp = 70 + R(i, v.seed + 3) * 120, tt = v.t;
+        const x = v.x + Math.cos(a) * sp * tt, y = v.y + Math.sin(a) * sp * tt * .8 + 180 * tt * tt;
+        const c = i % 3 ? '#b8b2a6' : '#7e786e';
+        PXB.set(x, y, c); PXB.set(x + 1, y, c); if (i % 2) PXB.set(x, y + 1, c);
+      }
     } else if (v.kind === 'dust' && !behind) {                         // 塵土往外噴
       for (let i = 0; i < 26; i++) {
         const dir = R(i, v.seed) < .5 ? -1 : 1, sp = 40 + R(i, v.seed + 1) * 110, up = 60 + R(i, v.seed + 2) * 110, tt = v.t;
@@ -232,7 +244,7 @@ function drawBody(b, t, teamCol) {
   if (sk && sk.phase === 'wind') { body = { ...b, y: b.y + (b.sp === 'werewolf' ? 2 : 0), atkT: b.sp === 'werewolf' ? 1 : 0 }; at = b.anim * 2.5; }
   draw(SPR, body, at);
   if (!eng) { SPR.rim(); if (SPRITES[b.sp + 'Eyes']) SPRITES[b.sp + 'Eyes'](SPR, body, at); }
-  if (b.hurtT > 0) SPR.map(() => C('#ffffff'));
+  if (b.hurtT > 0) SPR.map(isGuarding(b) ? c => mixU(c, 0xffffffff, .35) : () => C('#ffffff'));   // 石化護體被打只微微發亮
   // 施放技能時外框發出技能的顏色（蓄力時閃爍）
   const glow = sk && A && (sk.phase !== 'wind' || Math.floor(t * 16) % 2);
   if (glow) SPR.outline(A.color); else if (!eng) SPR.outline('#120c10');

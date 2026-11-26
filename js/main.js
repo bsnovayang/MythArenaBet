@@ -44,7 +44,7 @@ function drainEvents(F, quiet) {
       if (!quiet) FX.push({ x: ev.x, y: ev.y, txt: `「${ev.name}」`, col: SPECIES[ev.sp].active.color, big: true, skill: true, t: 0 });
       hype = Math.min(1, hype + .15);
     } else if (ev.type === 'dmg' || ev.type === 'heal') {
-      if (!quiet) FX.push({ x: ev.x, y: ev.y, txt: (ev.type === 'heal' ? '+' : '') + Math.round(ev.val) + (ev.tag === '俯衝' || ev.tag === '剋！' ? ' ' + ev.tag : ''), col: ev.type === 'heal' ? '#7dff9a' : ev.crit ? '#ffd23a' : ev.tag ? '#ff9a5a' : '#ffffff', big: ev.crit || !!ev.tag, t: 0 });
+      if (!quiet) FX.push({ x: ev.x, y: ev.y, txt: (ev.type === 'heal' ? '+' : '') + Math.round(ev.val) + (ev.tag === '俯衝' || ev.tag === '剋！' || ev.tag === '擋下' ? ' ' + ev.tag : ''), col: ev.type === 'heal' ? '#7dff9a' : ev.tag === '擋下' ? '#b8b2a6' : ev.crit ? '#ffd23a' : ev.tag ? '#ff9a5a' : '#ffffff', big: ev.crit || !!ev.tag, t: 0 });
       if (ev.crit) hype = Math.min(1, hype + .25);
     } else {
       if (!quiet) tick(ev);

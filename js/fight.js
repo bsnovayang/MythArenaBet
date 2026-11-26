@@ -345,7 +345,10 @@ function tryAttack(F, b) {
 
 function hurt(F, b, dmg, src, quiet, crit, tag) {
   if (b.dead || dmg <= 0) return;
-  if (b.stone && !(src != null && tag === '剋！')) dmg *= 0.25;
+  if (isGuarding(b)) {                                                // 石化護體：記下擋了多少，只受 1/5
+    b.skill.absorbed += dmg; dmg *= b.S.active.guard;
+    if (!quiet) tag = '擋下';
+  } else if (b.stone && !(src != null && tag === '剋！')) dmg *= 0.25;
   b.hp -= dmg;
   if (!quiet) {
     b.hurtT = 0.12; b.mp = Math.min(MP_MAX, b.mp + MP_ON_HURT);

@@ -8,13 +8,20 @@
 
 const MP_MAX = 100, MP_REGEN = 7, MP_ON_HIT = 6, MP_ON_HURT = 8;
 
+const isGuarding = b => !!(b.skill && b.skill.phase === 'guard');
 const vfx = (F, v) => { if (F.live) F.vfx.push({ t: 0, ...v }); };
 
 // AI：技能準備好、時機也對，才施放
 const SKILL_WHEN = {
   werewolf: (b, t, dx, dy) => b.onGround && Math.abs(dx) > 30 && Math.abs(dx) < 190 && Math.abs(dy) < 40,
   griffin: (b, t, dx, dy) => Math.abs(dx) > 40 && Math.abs(dx) < 320 && Math.abs(dy) < 150,
-  gargoyle: (b, t, dx, dy) => Math.abs(dx) < 110 && dy > -36 && (b.onGround || b.flying),
+  // 石像鬼（反制）：對手蓄力／突進中、旋風朝自己飛來時石化；危急時也拿來自保
+  gargoyle: (b, t, dx, dy, F) => {
+    if (F.bodies.some(o => !o.dead && o.fid !== b.fid && o.skill && (o.skill.phase === 'wind' || o.skill.phase === 'dash')
+      && Math.abs(o.x - b.x) < 230 && Math.abs(o.y - b.y) < 120)) return true;
+    if (F.projs.some(p => p.fid !== b.fid && Math.abs(p.x - b.x) < 150 && sign(b.x - p.x) === p.dir)) return true;
+    return b.hp < b.maxHp * 0.45 && Math.abs(dx) < 70 && b.mp >= MP_MAX * 0.9;
+  },
 };
 
 function trySkill(F, b) {
@@ -22,14 +29,14 @@ function trySkill(F, b) {
   if (!A || !when || b.mini || b.stun > 0 || b.scd > 0 || b.mp < A.mp) return;
   const t = b.target; if (!t || t.dead) return;
   const dx = t.x - b.x, dy = (t.y - t.h / 2) - (b.y - b.h / 2);
-  if (!when(b, t, dx, dy)) return;
+  if (!when(b, t, dx, dy, F)) return;
   b.mp -= A.mp; b.scd = A.cd * (b.cdMul || 1);
   b.stone = false; b.resting = false;
   b.skill = { kind: b.sp, phase: 'wind', t: 0, hit: new Set(), dir: sign(dx) || b.face, ty: t.y };
   b.face = b.skill.dir;
   say(F, `✨ ${nameOf(F, b)} 使出「${A.name}」！`, 'skill');
   if (F.live) F.events.push({ type: 'skillname', x: b.x, y: b.y - b.h - 10, name: A.name, sp: b.sp });
-  vfx(F, { kind: 'cast', x: b.x, y: b.y, col: A.color, dur: A.wind });
+  vfx(F, { kind: 'cast', x: b.x, y: b.y, col: A.color, dur: Math.max(.3, A.wind) });
 }
 
 const next = (s, phase) => { s.phase = phase; s.t = 0; };
@@ -66,7 +73,7 @@ const SKILL_RUN = {
       if (F.live) b.trail.push({ x: b.x, y: b.y, t: F.t });
       for (const o of foesIn(F, b, s, o => Math.abs(o.x - b.x) < (b.w + o.w) / 2 + 6 && Math.abs((o.y - o.h / 2) - (b.y - b.h / 2)) < (b.h + o.h) / 2)) {
         hurt(F, o, b.atk * A.power * (b.berserk ? 1.5 : 1), b.fid, false, false, A.name);
-        o.bleed = { t: 4, dps: A.bleed, src: b.fid };
+        if (!isGuarding(o)) o.bleed = { t: 4, dps: A.bleed, src: b.fid };   // 石化中抓不出血
         knock(o, s.dir * 380, -300, 0.45);
         vfx(F, { kind: 'slash', x: o.x, y: o.y - o.h / 2, dir: s.dir, dur: 0.3 });
         F.shake = Math.max(F.shake, 0.12);
@@ -91,30 +98,34 @@ const SKILL_RUN = {
       if (s.t >= 0.25) b.skill = null;
     }
   },
-  // 石像鬼：落石重擊 —— 往上跳 → 化成石頭砸下 → 落地震波
+  // 石像鬼：石化護體 → 碎石爆發
+  //   guard：石化 1.5 秒（傷害 ×0.2、不會被擊飛），把擋下的傷害記在 s.absorbed
+  //   burst：石殼爆開，傷害 = 攻擊 × power ＋ 擋下的傷害 × absorb
   gargoyle(F, b, s, A) {
     if (s.phase === 'wind') {
-      b.vx *= 0.7; s.noGrav = b.flying; if (b.flying) b.vy *= 0.8;
-      if (s.t >= A.wind) { b.flying = false; b.vy = -620; b.vx = s.dir * 60; b.onGround = false; s.noGrav = false; next(s, 'rise'); }
-    } else if (s.phase === 'rise') {
-      if (b.vy >= -40 || s.t > 0.6) { b.stone = true; b.vy = 950; b.vx *= 0.3; next(s, 'slam'); }
-    } else if (s.phase === 'slam') {
-      b.stone = true; b.vy = Math.max(b.vy, 950);
-      if (b.onGround || s.t > 1.6) {
-        const R = A.radius;
-        for (const o of foesIn(F, b, s, o => Math.abs(o.x - b.x) < R && Math.abs(o.y - b.y) < 50)) {
-          const k = 1 - Math.abs(o.x - b.x) / (R * 1.3);
-          hurt(F, o, b.atk * A.power * k, b.fid, false, false, A.name);
-          knock(o, sign(o.x - b.x || 1) * 420, -420, 0.8);
+      b.stone = true; b.flying = false; b.resting = false; s.absorbed = 0;
+      vfx(F, { kind: 'shell', x: b.x, y: b.y, h: b.h, dur: 0.3 });
+      next(s, 'guard');
+    } else if (s.phase === 'guard') {
+      b.stone = true; b.vx *= 0.8;
+      if (s.t >= A.dur) {
+        const R = A.radius, dmg = b.atk * A.power + s.absorbed * A.absorb;
+        for (const o of foesIn(F, b, s, o => Math.abs(o.x - b.x) < R && Math.abs(o.y - b.y) < 70)) {
+          hurt(F, o, dmg * (1 - Math.abs(o.x - b.x) / (R * 1.6)), b.fid, false, false, '碎石');
+          knock(o, sign(o.x - b.x || 1) * (300 + s.absorbed * 4), -340, 0.6);
         }
+        say(F, `💥 ${nameOf(F, b)} 碎石爆發！${s.absorbed >= 5 ? `（擋下 ${Math.round(s.absorbed)} 點，反擊加成）` : ''}`, s.absorbed >= 20 ? 'big' : 'say');
+        if (F.live) F.events.push({ type: 'skillname', x: b.x, y: b.y - b.h - 10, name: '碎石爆發', sp: b.sp });
         vfx(F, { kind: 'ring', x: b.x, y: b.y, r: R, dur: 0.45 });
         vfx(F, { kind: 'dust', x: b.x, y: b.y, dur: 0.6, seed: F.t });
-        F.shake = Math.max(F.shake, 0.4);
-        next(s, 'recover');
+        vfx(F, { kind: 'shards', x: b.x, y: b.y - b.h / 2, dur: 0.7, seed: F.t, n: 10 + Math.min(20, s.absorbed / 2) });
+        F.shake = Math.max(F.shake, 0.25 + Math.min(0.35, s.absorbed / 100));
+        b.stone = false;
+        next(s, 'burst');
       }
     } else {
       b.vx *= 0.7;
-      if (s.t >= 0.35) { b.stone = false; b.skill = null; }
+      if (s.t >= 0.3) b.skill = null;
     }
   },
 };
