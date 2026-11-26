@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MythArenaBet 奇幻鬥技場 雛形</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<!-- 遊戲畫框：固定 1280×720 設計，整體等比縮放到視窗大小 -->
+<div id="game">
+  <canvas id="cv"></canvas>
+  <div id="veil"></div>
+
+  <!-- 常駐頂列（標題畫面不顯示） -->
+  <header id="hud">
+    <div id="hudRound"></div>
+    <div id="hudTitle"></div>
+    <div id="hudRight">
+      <div id="goldBox"><span class="coin"></span><b id="gold">0</b><i id="goldDelta"></i></div>
+      <button id="menuBtn" class="icon" title="選單">☰</button>
+    </div>
+  </header>
+
+  <section class="screen" id="scTitle"></section>
+  <section class="screen" id="scBracket"></section>
+  <section class="screen" id="scVs"></section>
+  <section class="screen" id="scMap"></section>
+  <section class="screen" id="scLineup"></section>
+  <section class="screen" id="scBet"></section>
+  <section class="screen" id="scPlot"></section>
+  <section class="screen" id="scFight"></section>
+  <section class="screen" id="scResult"></section>
+  <section class="screen" id="scOver"></section>
+
+  <div id="banner"></div>
+  <div id="dialog" hidden></div>
+  <div id="toast"></div>
+</div>
+
+<!-- 開發用：平衡面板（不在遊戲畫框裡） -->
+<div id="balance" hidden>
+  <div class="balhead"><b>平衡調整</b><small>改了立刻生效，並記在這個瀏覽器</small>
+    <span><button id="balReset">重設預設</button><button id="balClose">✕</button></span></div>
+  <div id="balBody"></div>
+</div>
+<div id="rotateHint">請把手機橫過來 ↻</div>
+
+<script src="js/core.js"></script>
+<script src="js/species.js"></script>
+<script src="js/fight.js"></script>
+<script src="js/skills.js"></script>
+<script src="js/run.js"></script>
+<script src="js/cup.js"></script>
+<script src="js/pixel.js"></script>
+<script src="js/balance.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
