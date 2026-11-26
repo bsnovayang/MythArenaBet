@@ -64,7 +64,7 @@ function makeBody0(F, e, x, y, mini) {
     onGround: true, plat: null, dropT: 0, target: null, retarget: 0, splits: 0,
     dead: false, deadT: 0, lastHit: null, lavaHop: 0,
     anim: F.rng() * 10, atkT: 0, hurtT: 0, moving: false, seed: F.rng() * 100,
-    mp: 15 + F.rng() * 25, scd: (1 + F.rng() * 2) * (e.cdMul || 1), skill: null, bleed: null, trail: null,
+    mp: 15 + F.rng() * 25, scd: (1 + F.rng() * 2) * (e.cdMul || 1), skill: null, bleed: null, burn: null, trail: null,
     cdMul: e.cdMul || 1,
   };
 }
@@ -110,6 +110,7 @@ function stepFight(F, dt) {
     }
     pickup(F, b);
     if (b.bleed) { const bl = b.bleed; if ((bl.t -= dt) <= 0) b.bleed = null; hurt(F, b, bl.dps * dt, bl.src, true); }
+    if (b.burn && !b.dead) { const bu = b.burn; if ((bu.t -= dt) <= 0) b.burn = null; hurt(F, b, bu.dps * dt, bu.src, true); }
     // 環境傷害
     if (b.y >= F.lavaY - 0.5) {
       hurt(F, b, ARENA.lavaDps * dt, null, true);
@@ -345,6 +346,7 @@ function tryAttack(F, b) {
 
 function hurt(F, b, dmg, src, quiet, crit, tag) {
   if (b.dead || dmg <= 0) return;
+  if (b.S.armor) dmg *= b.S.armor;                                   // 龍鱗
   if (isGuarding(b)) {                                                // 石化護體：記下擋了多少，只受 1/5
     b.skill.absorbed += dmg; dmg *= b.S.active.guard;
     if (!quiet) tag = '擋下';
@@ -371,7 +373,7 @@ function hurt(F, b, dmg, src, quiet, crit, tag) {
 }
 
 function kill(F, b) {
-  b.skill = null; b.trail = null; b.bleed = null;
+  b.skill = null; b.trail = null; b.bleed = null; b.burn = null;
   b.dead = true; b.hp = 0; b.deadT = 0; b.flying = false;
   if (b.sp === 'mushroom' && !b.mini) { F.clouds.push({ x: b.x, y: b.y - 8, r: 56, t: 6, fid: b.fid }); say(F, `🍄 ${F.names[b.fid]} 倒下時噴出毒孢子！`); }
   if (!F.bodies.some(o => !o.dead && o.fid === b.fid)) {

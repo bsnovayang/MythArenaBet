@@ -213,6 +213,18 @@ function gargEyes(B, b, t) {
 // state(b)：遊戲狀態 → 引擎的動作名稱；themes：可用的配色（每位選手隨機一種）
 // ---------------------------------------------------------------------
 const ENGINES = {
+  dragon: {
+    lib: () => window.DragonPixel, render: (t, o) => window.DragonPixel.renderDragonFrame(t, o),
+    ax: 44, ay: 82, ayFly: 68, themes: ['crimson', 'emerald', 'obsidian'],
+    state(b) {
+      if (b.dead) return 'idle';
+      const s = b.skill;
+      if (s) return s.phase === 'wind' ? 'inhale' : 'breath';
+      if (b.flying || !b.onGround) return 'fly';
+      if (b.atkT > 0) return 'attack';
+      return b.moving ? 'walk' : 'idle';
+    },
+  },
   werewolf: {
     lib: () => window.WerewolfPixel, render: (t, o) => window.WerewolfPixel.renderWerewolfFrame(t, o),
     ax: 46, ay: 82, ayFly: 82, themes: ['timber', 'frost', 'shadow'],

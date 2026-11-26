@@ -15,6 +15,7 @@ const vfx = (F, v) => { if (F.live) F.vfx.push({ t: 0, ...v }); };
 const SKILL_WHEN = {
   werewolf: (b, t, dx, dy) => b.onGround && Math.abs(dx) > 30 && Math.abs(dx) < 190 && Math.abs(dy) < 40,
   griffin: (b, t, dx, dy) => Math.abs(dx) > 40 && Math.abs(dx) < 320 && Math.abs(dy) < 150,
+  dragon: (b, t, dx, dy) => Math.abs(dx) > 30 && Math.abs(dx) < 150 && Math.abs(dy) < 80,
   // 石像鬼（反制）：對手蓄力／突進中、旋風朝自己飛來時石化；危急時也拿來自保
   gargoyle: (b, t, dx, dy, F) => {
     if (F.bodies.some(o => !o.dead && o.fid !== b.fid && o.skill && (o.skill.phase === 'wind' || o.skill.phase === 'dash')
@@ -63,6 +64,32 @@ function knock(o, vx, vy, stun) {
 }
 
 const SKILL_RUN = {
+  // 龍：火焰吐息 —— 抬頭吸氣 → 往前方扇形噴火（會慢慢轉向目標）→ 收招
+  dragon(F, b, s, A, dt) {
+    s.noGrav = b.flying;
+    b.vx *= 0.85; if (b.flying) b.vy *= 0.85;
+    if (s.phase === 'wind') {
+      if (s.t >= A.wind) { next(s, 'breath'); s.tick = 0; s.aim = null; }
+    } else if (s.phase === 'breath') {
+      const mx = b.x + b.face * A.mouth[0], my = b.y + A.mouth[1], t = b.target;
+      let want = 0.25;                                                  // 預設稍微往下噴
+      if (t && !t.dead) { const ax = (t.x - mx) * b.face, ay = (t.y - t.h / 2) - my; if (ax > 0) want = clamp(Math.atan2(ay, ax), -0.5, 0.8); }
+      s.aim = s.aim == null ? want : s.aim + clamp(want - s.aim, -1.6 * dt, 1.6 * dt);
+      s.mx = mx; s.my = my; s.face = b.face;
+      if ((s.tick -= dt) <= 0) {
+        s.tick = A.tick;
+        for (const o of F.bodies) {
+          if (o.dead || o.fid === b.fid) continue;
+          const ox = (o.x - mx) * b.face, oy = (o.y - o.h / 2) - my, d = Math.hypot(ox, oy);
+          if (ox < -6 || d > A.range + o.w / 2) continue;
+          if (Math.abs(Math.atan2(oy, ox) - s.aim) > A.cone + 10 / Math.max(20, d)) continue;
+          hurt(F, o, b.atk * A.power, b.fid, false, false, '火焰');
+          o.burn = { t: A.burnT, dps: A.burn, src: b.fid };
+        }
+      }
+      if (s.t >= A.dur) next(s, 'recover');
+    } else if (s.t >= 0.3) b.skill = null;
+  },
   // 狼人：撕裂突進 —— 蹲低蓄力 → 水平猛衝，撕裂路上所有敵人
   werewolf(F, b, s, A) {
     if (s.phase === 'wind') {

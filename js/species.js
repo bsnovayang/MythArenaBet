@@ -6,6 +6,11 @@
 // =====================================================================
 
 const SPECIES = {
+  dragon:   { name: '龍',     hp: 230, atk: 13, cd: 1.2,  spd: 85, jump: 450, reach: 12, w: 40, h: 52, weight: 1.6, fly: 4, armor: 0.8,
+              trait: '龍鱗', desc: '受到的所有傷害 −20%；很重，不容易被擊飛',
+              // 火焰吐息：mouth = 嘴巴相對腳底的位置；每 tick 秒判定一次扇形範圍（range 距離、cone 半角）
+              active: { name: '火焰吐息', mp: 55, cd: 9, wind: 0.45, dur: 1.6, range: 130, cone: 0.42, tick: 0.2, power: 0.55, burn: 4, burnT: 3,
+                        mouth: [46, -37], color: '#ff8a2a', desc: '吸氣蓄力後往前方扇形噴火 1.6 秒，被噴到的人持續受傷，還會燒傷 3 秒' } },
   slime:    { name: '史萊姆', hp: 180, atk: 7,  cd: 1.0,  spd: 44, jump: 335, reach: 5, w: 16, h: 12, weight: 1.3, fly: 0,
               trait: '分裂', desc: '血量降到 2/3、1/3 時各分裂出一隻小史萊姆' },
   goblin:   { name: '哥布林', hp: 160, atk: 7,  cd: 0.55, spd: 95, jump: 345, reach: 5, w: 10, h: 16, weight: 0.8, fly: 0,
@@ -28,6 +33,7 @@ const SPECIES = {
 };
 
 const NAMES = {
+  dragon: ['焰牙', '赤鱗', '炎王', '烈翼', '熔心', '翠鱗', '夜翼', '灰燼', '雷吼', '暗鱗', '金瞳', '煉獄'],
   slime: ['阿黏', '果凍', '布丁', 'QQ', '麻糬'],
   goblin: ['老王', '小刀', '阿賊', '皮皮', '扒手'],
   griffin: ['風切', '金爪', '鷹眼', '疾風', '天鉤', '銀翼', '雷喙', '赤羽', '雲獅', '蒼穹', '破曉', '鐵翎'],
@@ -62,7 +68,7 @@ const ECON = {
   counterDis: 0.9,   // 打剋自己的對手：傷害倍率
 };
 // 目前上場的物種（其他的數值保留，之後再加）
-const ACTIVE = ['werewolf', 'griffin', 'gargoyle'];
+const ACTIVE = ['werewolf', 'griffin', 'gargoyle', 'dragon'];
 
 // 相剋表（目前留空）：COUNTER[A][B] = true → A 剋 B，A 打 B 傷害 × counterAdv、B 打 A × counterDis
 // 先不特地設定：靠物種特性自然形成相剋（見企劃書）。自然的不夠明顯時，再在這裡補

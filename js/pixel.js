@@ -209,6 +209,26 @@ function drawSkillFx(F, t, behind) {
     }
   }
   if (behind) return;
+  // 火焰吐息：吸氣時火星往嘴裡收，噴火時是一道往前擴散的火焰
+  for (const b of F.bodies) {
+    const s = b.skill; if (!s || s.kind !== 'dragon' || b.dead) continue;
+    const A = b.S.active;
+    if (s.phase === 'wind') {
+      const mx = b.x + b.face * A.mouth[0], my = b.y + A.mouth[1];
+      for (let i = 0; i < 14; i++) {
+        const k = ((t * 2.2 + R(i, 5)) % 1), a = R(i, 6) * 6.283, r = (1 - k) * 34;
+        PXB.set(mx + Math.cos(a) * r, my + Math.sin(a) * r, k > .7 ? '#fff4b0' : '#ffb020');
+      }
+    } else if (s.phase === 'breath' && s.mx != null) {
+      for (let i = 0; i < 90; i++) {
+        const d = ((t * 300 + i * 37) % A.range) + 2, sp = (R(i, 9) - .5) * 2 * A.cone * Math.min(1, d / 40);
+        const a = s.aim + sp, x = s.mx + s.face * Math.cos(a) * d, y = s.my + Math.sin(a) * d - (d / A.range) * 6;
+        const k = d / A.range, c = k < .2 ? '#fff4b0' : k < .5 ? '#ffd040' : k < .8 ? '#ff8a20' : '#d2401a';
+        PXB.set(x, y, c); if (k < .6) PXB.set(x + 1, y, c); if (k < .35) PXB.set(x, y + 1, c);
+        if (k > .85 && i % 3 === 0) PXB.set(x, y - 3, '#6a5a52');               // 末端的煙
+      }
+    }
+  }
   for (const p of F.projs) if (p.kind === 'gale') {                    // 旋風柱
     const fade = p.t > p.life - .3 ? (p.life - p.t) / .3 : 1, H = 92 * Math.min(1, p.t * 4) * fade;
     for (let h = 0; h < H; h += 1.5) {
@@ -252,6 +272,11 @@ function drawBody(b, t, teamCol) {
   if (sk && sk.phase === 'slam') for (let i = 0; i < 5; i++) {
     const lx = Math.round(b.x) - 10 + i * 5, ly = Math.round(b.y - b.h) - 4;
     PXB.line(lx, ly - 4 - (i % 2) * 7, lx, ly - 20 - (i % 3) * 6, i % 2 ? '#f0e6c8' : '#9a9488');
+  }
+  // 燒傷：身上冒小火苗
+  if (b.burn) for (let i = 0; i < 7; i++) {
+    const k = ((t * 3 + hash2(i, b.seed)) % 1), fx = b.x - b.w / 2 + hash2(i, b.seed + 1) * b.w, fy = b.y - b.h * (.2 + hash2(i, b.seed + 2) * .7) - k * 10;
+    PXB.set(fx, fy, k < .4 ? '#fff0a0' : k < .7 ? '#ff9a20' : '#d2401a');
   }
   // 頭上的血條和代表色
   if (b.mini) return;
