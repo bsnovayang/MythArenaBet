@@ -6,24 +6,23 @@
 // =====================================================================
 
 const ARENA = {
-  left: 20, right: 620, ceil: 24, floor: 330, grav: 800,
+  left: 20, right: 620, ceil: 24, floor: 330, grav: 1100,
   // 單向平台：可以從下面跳上去、按住往下會穿過去
   // 上下層的平台在水平方向有重疊，選手站在下層平台的重疊處往上跳就能上去
+  // 1 對 1 的大體型版本：兩層，間距大
   plats: [
-    { x0: 40, x1: 220, y: 266 }, { x0: 420, x1: 600, y: 266 },   // 第一層
-    { x0: 180, x1: 460, y: 202 },                                 // 第二層（中間）
-    { x0: 60, x1: 250, y: 138 }, { x0: 390, x1: 580, y: 138 },    // 第三層
-    { x0: 230, x1: 410, y: 80 },                                  // 最上層
+    { x0: 50, x1: 250, y: 240 }, { x0: 390, x1: 590, y: 240 },   // 第一層（左右）
+    { x0: 190, x1: 450, y: 150 },                                 // 第二層（中間）
   ],
   lavaStart: 25, lavaEarly: 10,   // 岩漿幾秒開始升（提早放岩漿 → 12 秒）
-  lavaRate: 5, lavaTop: 40,       // 每秒升幾格、最高到哪
+  lavaRate: 6, lavaTop: 60,       // 每秒升幾格、最高到哪
   lavaDps: 30,                    // 泡在岩漿裡每秒扣血
   suddenAt: 100, suddenDps: 8,    // 驟死：100 秒後所有人每秒扣血
   maxTime: 150,
   potionEvery: 11, potionHeal: 25,
 };
 const SPAWNS = [
-  { x: 90, y: 330 }, { x: 550, y: 330 }, { x: 130, y: 266 }, { x: 510, y: 266 }, { x: 320, y: 202 }, { x: 320, y: 330 },
+  { x: 110, y: 330 }, { x: 530, y: 330 }, { x: 130, y: 240 }, { x: 510, y: 240 }, { x: 320, y: 150 }, { x: 320, y: 330 },
 ];
 
 // entries：[{ fid, sp, name, hp, atk, spd }]（已經算好傷勢、狀態、BUFF）
@@ -57,7 +56,7 @@ function makeBody(F, e, x, y, mini) {
 function makeBody0(F, e, x, y, mini) {
   const S = SPECIES[e.sp], k = mini ? 0.6 : 1;
   return {
-    fid: e.fid, sp: e.sp, S, mini, x, y, vx: 0, vy: 0, face: x < 320 ? 1 : -1,
+    fid: e.fid, sp: e.sp, theme: e.theme, S, mini, x, y, vx: 0, vy: 0, face: x < 320 ? 1 : -1,
     w: S.w * k, h: S.h * k,
     maxHp: e.hp * (mini ? 0.22 : 1), hp: e.hp * (mini ? 0.22 : 1),
     atk: e.atk * (mini ? 0.5 : 1), spd: e.spd * (mini ? 1.25 : 1),
@@ -213,14 +212,14 @@ function think(F, b, dt) {
   if (b.flying) {
     // 獅鷲：攻擊冷卻中先在目標上方盤旋，冷卻好了就俯衝
     let ty = t ? t.y - t.h / 2 + b.h / 2 : gy;
-    if (b.sp === 'griffin' && b.cd > 0.25) ty -= 34;
-    if (F.lavaOn) ty = Math.min(ty, F.lavaY - 30);
+    if (b.sp === 'griffin' && b.cd > 0.25) ty -= 56;
+    if (F.lavaOn) ty = Math.min(ty, F.lavaY - 44);
     b.flyTo = { x: gx, y: Math.max(ARENA.ceil + b.h + 4, ty) };
     return;
   }
 
   // 岩漿快到腳下 → 往上層平台逃
-  if (F.lavaOn && F.lavaY - b.y < 60) {
+  if (F.lavaOn && F.lavaY - b.y < 90) {
     const p = platAbove(b, b.x);
     if (p) { gx = clamp(b.x, p.x0 + 8, p.x1 - 8); gy = p.y - 1; }
   }
@@ -228,13 +227,13 @@ function think(F, b, dt) {
   // 地面導航
   const dx = gx - b.x, dy = gy - b.y, stop = b.w / 2 + b.S.reach;
   b.wantJump = false;
-  if (dy < -16 && b.onGround) {
+  if (dy < -24 && b.onGround) {
     const p = platAbove(b, gx);
     if (p) {
       if (b.x > p.x0 + 4 && b.x < p.x1 - 4) { b.wantJump = true; b.dir = sign(dx) * 0.6; }
       else b.dir = sign(clamp(b.x, p.x0 + 12, p.x1 - 12) - b.x);
     } else b.dir = Math.abs(dx) > stop ? sign(dx) : 0;
-  } else if (dy > 16 && b.onGround && b.plat) {
+  } else if (dy > 24 && b.onGround && b.plat) {
     b.dropT = 0.3; b.dir = Math.abs(dx) > stop ? sign(dx) : 0;
   } else b.dir = Math.abs(dx) > stop ? sign(dx) : 0;
 }
@@ -291,9 +290,9 @@ function physics(F, b, dt, skillCtl) {
   // 牆壁：被打飛撞牆會多受傷
   const hw = b.w / 2;
   if (b.x - hw < ARENA.left || b.x + hw > ARENA.right) {
-    const fast = Math.abs(b.vx) - 170;
+    const fast = Math.abs(b.vx) - 230;
     b.x = b.x - hw < ARENA.left ? ARENA.left + hw : ARENA.right - hw;
-    if (fast > 0 && b.stun > 0) { say(F, `💥 ${nameOf(F, b)} 撞上牆壁！`); hurt(F, b, fast * 0.06, b.lastHit, false); b.stun += 0.3; }
+    if (fast > 0 && b.stun > 0) { say(F, `💥 ${nameOf(F, b)} 撞上牆壁！`); hurt(F, b, fast * 0.045, b.lastHit, false); b.stun += 0.3; }
     b.vx = -b.vx * 0.3;
   }
   if (b.y - b.h < ARENA.ceil) { b.y = ARENA.ceil + b.h; if (b.vy < 0) b.vy = 0; }
@@ -319,7 +318,7 @@ function tryAttack(F, b) {
   for (const o of F.bodies) {
     if (o.dead || o.fid === b.fid) continue;
     const dx = Math.abs(o.x - b.x) - (b.w + o.w) / 2, dy = Math.abs(o.y - o.h / 2 - cy) - (b.h + o.h) / 2;
-    if (dx <= b.S.reach && dy <= 5) { const d = dx + dy + (o === b.target ? -20 : 0); if (d < bd) { bd = d; t = o; } }
+    if (dx <= b.S.reach && dy <= 8) { const d = dx + dy + (o === b.target ? -20 : 0); if (d < bd) { bd = d; t = o; } }
   }
   if (!t) return;
   b.face = sign(t.x - b.x) || b.face;
@@ -328,14 +327,14 @@ function tryAttack(F, b) {
   if (F.rng() < 0.08) { if (F.live && F.rng() < 0.35) say(F, `${nameOf(F, t)} 閃開了！`); return; }   // 揮空
   let dmg = b.atk * (0.85 + F.rng() * 0.3) * (b.berserk ? 1.5 : 1);
   let tag = '';
-  if (b.sp === 'griffin' && b.flying && t.y - t.h / 2 > cy + 3) { dmg *= 1.6; tag = '俯衝'; }
+  if (b.sp === 'griffin' && b.flying && t.y - t.h / 2 > cy + 5) { dmg *= 1.6; tag = '俯衝'; }
   const cm = counterMul(b.sp, t.sp);
   if (cm > 1) { dmg *= cm; tag = '剋！'; } else if (cm < 1) dmg *= cm;
   const crit = F.rng() < 0.1;
   if (crit) { dmg *= 2.2; say(F, `⚡ ${nameOf(F, b)} 暴擊 ${nameOf(F, t)}！`); }
   if (!t.stone) {                                                     // 擊飛
-    const kb = (70 + dmg * 7) / t.S.weight * (crit ? 1.7 : 1);
-    t.vx = b.face * kb; t.vy = -Math.min(380, kb * 0.7);
+    const kb = (95 + dmg * 9) / t.S.weight * (crit ? 1.7 : 1);
+    t.vx = b.face * kb; t.vy = -Math.min(480, kb * 0.75);
     t.stun = Math.max(t.stun, 0.18 + dmg * 0.012 * (crit ? 2 : 1));
     if (t.flying) { t.flying = false; t.stamina = Math.max(0, t.stamina - 1.2); }
     t.onGround = false;

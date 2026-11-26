@@ -12,9 +12,9 @@ const vfx = (F, v) => { if (F.live) F.vfx.push({ t: 0, ...v }); };
 
 // AI：技能準備好、時機也對，才施放
 const SKILL_WHEN = {
-  werewolf: (b, t, dx, dy) => b.onGround && Math.abs(dx) > 18 && Math.abs(dx) < 130 && Math.abs(dy) < 26,
-  griffin: (b, t, dx, dy) => Math.abs(dx) > 30 && Math.abs(dx) < 260 && Math.abs(dy) < 110,
-  gargoyle: (b, t, dx, dy) => Math.abs(dx) < 80 && dy > -24 && (b.onGround || b.flying),
+  werewolf: (b, t, dx, dy) => b.onGround && Math.abs(dx) > 30 && Math.abs(dx) < 190 && Math.abs(dy) < 40,
+  griffin: (b, t, dx, dy) => Math.abs(dx) > 40 && Math.abs(dx) < 320 && Math.abs(dy) < 150,
+  gargoyle: (b, t, dx, dy) => Math.abs(dx) < 110 && dy > -36 && (b.onGround || b.flying),
 };
 
 function trySkill(F, b) {
@@ -62,12 +62,12 @@ const SKILL_RUN = {
       b.vx *= 0.7;
       if (s.t >= A.wind) { next(s, 'dash'); b.trail = []; }
     } else if (s.phase === 'dash') {
-      b.vx = s.dir * 400;
+      b.vx = s.dir * 560;
       if (F.live) b.trail.push({ x: b.x, y: b.y, t: F.t });
       for (const o of foesIn(F, b, s, o => Math.abs(o.x - b.x) < (b.w + o.w) / 2 + 6 && Math.abs((o.y - o.h / 2) - (b.y - b.h / 2)) < (b.h + o.h) / 2)) {
         hurt(F, o, b.atk * A.power * (b.berserk ? 1.5 : 1), b.fid, false, false, A.name);
         o.bleed = { t: 4, dps: A.bleed, src: b.fid };
-        knock(o, s.dir * 280, -220, 0.45);
+        knock(o, s.dir * 380, -300, 0.45);
         vfx(F, { kind: 'slash', x: o.x, y: o.y - o.h / 2, dir: s.dir, dur: 0.3 });
         F.shake = Math.max(F.shake, 0.12);
       }
@@ -82,8 +82,8 @@ const SKILL_RUN = {
     if (s.phase === 'wind') {
       s.noGrav = b.flying; b.vx *= 0.85; if (b.flying) b.vy *= 0.85;
       if (s.t >= A.wind) {
-        const gy = groundBelow(b.x + s.dir * 14, Math.max(b.y, s.ty) - 2);
-        F.projs.push({ kind: 'gale', x: b.x + s.dir * 14, y: gy, dir: s.dir, t: 0, life: 2.4, fid: b.fid, atk: b.atk * A.power, hit: new Set() });
+        const gy = groundBelow(b.x + s.dir * 22, Math.max(b.y, s.ty) - 2);
+        F.projs.push({ kind: 'gale', x: b.x + s.dir * 22, y: gy, dir: s.dir, t: 0, life: 2.4, fid: b.fid, atk: b.atk * A.power, hit: new Set() });
         next(s, 'recover');
       }
     } else {
@@ -95,17 +95,17 @@ const SKILL_RUN = {
   gargoyle(F, b, s, A) {
     if (s.phase === 'wind') {
       b.vx *= 0.7; s.noGrav = b.flying; if (b.flying) b.vy *= 0.8;
-      if (s.t >= A.wind) { b.flying = false; b.vy = -420; b.vx = s.dir * 40; b.onGround = false; s.noGrav = false; next(s, 'rise'); }
+      if (s.t >= A.wind) { b.flying = false; b.vy = -620; b.vx = s.dir * 60; b.onGround = false; s.noGrav = false; next(s, 'rise'); }
     } else if (s.phase === 'rise') {
-      if (b.vy >= -40 || s.t > 0.6) { b.stone = true; b.vy = 700; b.vx *= 0.3; next(s, 'slam'); }
+      if (b.vy >= -40 || s.t > 0.6) { b.stone = true; b.vy = 950; b.vx *= 0.3; next(s, 'slam'); }
     } else if (s.phase === 'slam') {
-      b.stone = true; b.vy = Math.max(b.vy, 700);
+      b.stone = true; b.vy = Math.max(b.vy, 950);
       if (b.onGround || s.t > 1.6) {
         const R = A.radius;
-        for (const o of foesIn(F, b, s, o => Math.abs(o.x - b.x) < R && Math.abs(o.y - b.y) < 34)) {
+        for (const o of foesIn(F, b, s, o => Math.abs(o.x - b.x) < R && Math.abs(o.y - b.y) < 50)) {
           const k = 1 - Math.abs(o.x - b.x) / (R * 1.3);
           hurt(F, o, b.atk * A.power * k, b.fid, false, false, A.name);
-          knock(o, sign(o.x - b.x || 1) * 320, -300, 0.8);
+          knock(o, sign(o.x - b.x || 1) * 420, -420, 0.8);
         }
         vfx(F, { kind: 'ring', x: b.x, y: b.y, r: R, dur: 0.45 });
         vfx(F, { kind: 'dust', x: b.x, y: b.y, dur: 0.6, seed: F.t });
@@ -131,14 +131,14 @@ function updateProjs(F, dt) {
   for (const p of F.projs) {
     p.t += dt;
     if (p.kind === 'gale') {
-      p.x += p.dir * 150 * dt;
+      p.x += p.dir * 210 * dt;
       if (p.x < ARENA.left + 6 || p.x > ARENA.right - 6) p.t = p.life;
       for (const o of F.bodies) {
         if (o.dead || o.fid === p.fid || p.hit.has(o)) continue;
-        if (Math.abs(o.x - p.x) < 12 + o.w / 2 && o.y > p.y - 56 && o.y - o.h < p.y + 4) {
+        if (Math.abs(o.x - p.x) < 18 + o.w / 2 && o.y > p.y - 96 && o.y - o.h < p.y + 4) {
           p.hit.add(o);
           hurt(F, o, p.atk, p.fid, false, false, '旋風');
-          knock(o, p.dir * 90, -400, 0.75);
+          knock(o, p.dir * 120, -560, 0.75);
         }
       }
     }

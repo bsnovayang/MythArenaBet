@@ -22,13 +22,24 @@ const coin = n => `<span class="coin"></span> ${n}`;
 // 選手頭像：用遊戲裡同一套點陣圖
 // ---------------------------------------------------------------------
 const _portraits = {};
-function portraitURL(sp, face = 1) {
-  const key = sp + face; if (_portraits[key]) return _portraits[key];
-  const W = 32, H = 26, B = new PixBuf(W, H), S = SPECIES[sp];
-  const b = { x: W / 2 - (sp === 'griffin' ? 1 : 0), y: H - 2, face, moving: false, onGround: true, flying: false, atkT: 0, berserk: false, stone: false, anim: 0, h: S.h, w: S.w };
-  (SPRITES[sp] || SPRITES.generic)(B, b, 0); B.rim();
-  if (SPRITES[sp + 'Eyes']) SPRITES[sp + 'Eyes'](B, b);
-  B.outline('#120c10');
+function portraitURL(who, face = 1) {
+  const sp = typeof who === 'string' ? who : who.sp, theme = typeof who === 'string' ? null : who.theme;
+  const key = sp + face + (theme || ''); if (_portraits[key]) return _portraits[key];
+  let W = 60, H = 50, B;
+  if (isEngine(sp)) {                                                   // 引擎式：取待機第一幀，裁掉空白
+    const E = ENGINES[sp], fr = engineFrame(sp, theme || E.themes[0], 'idle', 0);
+    let x0 = fr.w, x1 = 0, y0 = fr.h, y1 = 0;
+    for (let y = 0; y < fr.h; y++) for (let x = 0; x < fr.w; x++) if (fr.d[y * fr.w + x]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    W = x1 - x0 + 3; H = Math.max(y1 - y0 + 3, Math.round(W * .8)); B = new PixBuf(W, H);
+    const oy = H - (y1 - y0 + 2);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const c = fr.d[y * fr.w + x]; if (c) B.set(face > 0 ? x - x0 + 1 : x1 - x + 1, y - y0 + oy, c); }
+  } else {
+    const S = SPECIES[sp]; B = new PixBuf(W, H);
+    const b = { x: W / 2 + (sp === 'werewolf' ? -3 : 1) * face, y: H - 2, seed: 3, face, moving: false, onGround: true, flying: false, atkT: 0, berserk: false, stone: false, anim: 0, h: S.h, w: S.w };
+    (SPRITES[sp] || SPRITES.generic)(B, b, 0); B.rim();
+    if (SPRITES[sp + 'Eyes']) SPRITES[sp + 'Eyes'](B, b, 0);
+    B.outline('#120c10');
+  }
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(B.d.buffer.slice(0)), W, H), 0, 0);
   return (_portraits[key] = cv.toDataURL());
@@ -130,7 +141,7 @@ RENDER.bracket = el => {
   const slot = (f, r) => {
     if (!f) return '<div class="bslot empty">？</div>';
     const won = B[r + 1] && B[r + 1].includes(f), lost = !won && f.out > 0;
-    return `<div class="bslot${lost ? ' lost' : ''}${won ? ' won' : ''}" style="--team:${seedColor(f)}"><img src="${portraitURL(f.sp)}" alt=""><span>${esc(f.name)}${won ? ' <i class="ok">✓</i>' : ''}<small>${SPECIES[f.sp].name}${f.injury > .01 && !lost ? ` · 🩹${Math.round(f.injury * 100)}%` : ''}${f.condKnown && !lost ? ` · <b class="cond ${f.cond}">${COND[f.cond].label}</b>` : ''}</small></span></div>`;
+    return `<div class="bslot${lost ? ' lost' : ''}${won ? ' won' : ''}" style="--team:${seedColor(f)}"><img src="${portraitURL(f)}" alt=""><span>${esc(f.name)}${won ? ' <i class="ok">✓</i>' : ''}<small>${SPECIES[f.sp].name}${f.injury > .01 && !lost ? ` · 🩹${Math.round(f.injury * 100)}%` : ''}${f.condKnown && !lost ? ` · <b class="cond ${f.cond}">${COND[f.cond].label}</b>` : ''}</small></span></div>`;
   };
   let cols = '';
   for (let r = 0; r < 3; r++) {
@@ -142,7 +153,7 @@ RENDER.bracket = el => {
     cols += `<div class="bcol"><h4>${CUP_STAGE[r]}</h4><div class="bbox">${boxes}</div></div>`;
   }
   const ch = B[3][0];
-  cols += `<div class="bcol"><h4>冠軍</h4><div class="bbox"><div class="bchamp">${ch ? `<img src="${portraitURL(ch.sp)}" alt=""><b>${esc(displayName(ch))}</b>` : '<span>🏆</span>'}</div></div></div>`;
+  cols += `<div class="bcol"><h4>冠軍</h4><div class="bbox"><div class="bchamp">${ch ? `<img src="${portraitURL(ch)}" alt=""><b>${esc(displayName(ch))}</b>` : '<span>🏆</span>'}</div></div></div>`;
   const [a, b] = GAME.field;
   const fee = curR === 0 ? `<span class="sub">　🏟 8 強打完要繳場地費 <b>${ECON.cupFee}</b></span>` : '';
   el.innerHTML = `<div class="shead"><div><h2 class="title">對戰表</h2><p class="sub">8 位選手 1 對 1 淘汰賽。每場都可以下注，也可以觀望。</p></div></div>
@@ -159,7 +170,7 @@ RENDER.bracket = el => {
 RENDER.vs = el => {
   const side = (f, i) => `
     <div class="panel vscard ${i ? 'r' : 'l'}" style="--team:${seedColor(f)}">
-      <div class="hero"><img src="${portraitURL(f.sp, i ? -1 : 1)}" alt=""></div>
+      <div class="hero"><img src="${portraitURL(f, i ? -1 : 1)}" alt=""></div>
       <h2>${esc(displayName(f))}</h2><div class="rec">${record(f)}</div>
       ${statRow(f)}
       ${skillBlock(f.sp, true)}
@@ -190,7 +201,7 @@ RENDER.map = el => {
   }
   const c = GAME.champ;
   const champBox = c
-    ? `<div class="minfo"><h4>👑 衛冕者</h4><div class="row"><img src="${portraitURL(c.sp)}" alt=""><div><b>${esc(displayName(c))}</b><div class="sub">${c.wins} 勝${c.streak >= 2 ? ` · ${c.streak} 連勝` : ''}${c.injury > .01 ? ` · 帶傷 −${Math.round(c.injury * 100)}%` : ''}</div></div></div></div>`
+    ? `<div class="minfo"><h4>👑 衛冕者</h4><div class="row"><img src="${portraitURL(c)}" alt=""><div><b>${esc(displayName(c))}</b><div class="sub">${c.wins} 勝${c.streak >= 2 ? ` · ${c.streak} 連勝` : ''}${c.injury > .01 ? ` · 帶傷 −${Math.round(c.injury * 100)}%` : ''}</div></div></div></div>`
     : `<div class="minfo"><h4>👑 衛冕者</h4><b>還沒有</b><div class="sub">第一輪全部都是新人</div></div>`;
   const toFee = ECON.feeRound - GAME.round;
   const feeBox = toFee >= 0
@@ -216,7 +227,7 @@ RENDER.lineup = el => {
     : `<button class="btn" data-go="scout" ${GAME.gold < ECON.scout ? 'disabled' : ''}>🕵 找情報販子打聽　${coin(ECON.scout)}</button>`;
   const cards = GAME.field.map((f, i) => `
     <button class="fcard" data-fid="${f.fid}" style="--team:${TEAM[i]}">
-      <div class="top"><img src="${portraitURL(f.sp)}" alt="">
+      <div class="top"><img src="${portraitURL(f)}" alt="">
         <div class="fname">${esc(displayName(f))}<small>${record(f)}</small></div>
         <div class="oddsbig"><b>${GAME.odds[f.fid].toFixed(1)}</b><small>預估賠率</small></div></div>
       ${statRow(f)}
@@ -237,7 +248,7 @@ RENDER.bet = el => {
   UI.amount = clamp(UI.amount || Math.max(min, Math.round(max * .3 / 5) * 5), min, max);
   el.innerHTML = `
     <div class="panel betL" style="--team:${teamOf(f.fid)}">
-      <div class="hero"><img src="${portraitURL(f.sp)}" alt=""></div>
+      <div class="hero"><img src="${portraitURL(f)}" alt=""></div>
       <h2>${esc(displayName(f))}</h2><div class="rec">${record(f)}</div>
       ${statRow(f)}
       ${skillBlock(f.sp, true)}
@@ -285,7 +296,7 @@ RENDER.plot = el => {
   const rows = GAME.field.map((f, i) => {
     const chg = UI.chg[f.fid], ok = T ? !canBuy(T, f.fid) : false;
     return `<button class="brow${f.fid === mine ? ' mine' : ''}${T ? (ok ? ' ok' : ' no') : ''}${UI.flash.has(f.fid) ? ' flash' : ''}" data-fid="${f.fid}" style="--team:${TEAM[i]}" ${T ? '' : 'tabindex="-1"'}>
-      <span class="bar"></span><img src="${portraitURL(f.sp)}" alt="">
+      <span class="bar"></span><img src="${portraitURL(f)}" alt="">
       <span class="nm">${esc(displayName(f))}<small>${badges(f).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()}</small></span>
       <span class="od"><b>${GAME.odds[f.fid].toFixed(1)}</b>${chg ? `<small class="${chg < 0 ? 'dn' : 'up'}">${chg < 0 ? '▼' : '▲'} ${Math.abs(chg).toFixed(1)}</small>` : '<small>&nbsp;</small>'}</span>
     </button>`;
@@ -305,7 +316,7 @@ RENDER.plot = el => {
     <div class="panel board${T ? ' targeting' : ''}"><h3>賠率看板</h3>${rows}</div>
     <div class="panel shop"><h3>可以做的事</h3><div class="items">${items}</div>${hint}</div>
     <div class="panel plotbar">
-      <div class="who"><img src="${portraitURL(f.sp)}" alt=""><div>你押了 <b>${GAME.bet.amount}</b> 在 <b>${esc(displayName(f))}</b><br><span class="sub">目前賠率 ${odds.toFixed(1)}${odds !== GAME.bet.oddsAtBet ? `（下注時 ${GAME.bet.oddsAtBet.toFixed(1)}）` : ''} · 押中可拿 </span><b class="pay">${Math.floor(GAME.bet.amount * odds)}</b></div></div>
+      <div class="who"><img src="${portraitURL(f)}" alt=""><div>你押了 <b>${GAME.bet.amount}</b> 在 <b>${esc(displayName(f))}</b><br><span class="sub">目前賠率 ${odds.toFixed(1)}${odds !== GAME.bet.oddsAtBet ? `（下注時 ${GAME.bet.oddsAtBet.toFixed(1)}）` : ''} · 押中可拿 </span><b class="pay">${Math.floor(GAME.bet.amount * odds)}</b></div></div>
       <button class="btn gold huge" data-go="fight">🔔 開賽（封盤）</button>
     </div>`;
   UI.flash.clear();
@@ -328,7 +339,7 @@ function act(kind, fid) {
 RENDER.fight = el => {
   const mine = GAME.bet ? GAME.bet.fid : null;
   const chips = GAME.field.map((f, i) => `<div class="fchip${f.fid === mine ? ' mine' : ''}" data-fid="${f.fid}" style="--team:${TEAM[i]}">
-    <img src="${portraitURL(f.sp)}" alt=""><span class="n">${esc(f.name)}</span><span class="hp"><i style="width:100%"></i></span><span class="mp"><i style="width:0%"></i></span></div>`).join('');
+    <img src="${portraitURL(f)}" alt=""><span class="n">${esc(f.name)}</span><span class="hp"><i style="width:100%"></i></span><span class="mp"><i style="width:0%"></i></span></div>`).join('');
   const odds = mine ? GAME.closing[mine] : 0;
   const duel = GAME.field.length === 2;
   el.innerHTML = `<div class="fhud${duel ? ' duel' : ''}">${duel ? chips.replace('</div><div class="fchip', '</div><div class="fvs">VS</div><div class="fchip') : chips}</div>
@@ -376,7 +387,7 @@ RENDER.result = el => {
   el.innerHTML = `<div class="panel resbox">
     <h2 class="title">${cup ? `${matchLabel()} 結果` : isFinal() ? '冠軍戰結果' : `第 ${GAME.round} 輪結果`}</h2>
     ${R.upset ? '<div class="upset">⚡ 爆 冷 ⚡</div>' : ''}
-    <div class="champ" style="--team:${teamOf(w.fid)}"><div class="crown">👑</div><img src="${portraitURL(w.sp)}" alt=""><b>${esc(displayName(w))}</b><small>封盤賠率 ${R.odds.toFixed(1)} 倍 · ${Math.round(R.time)} 秒</small></div>
+    <div class="champ" style="--team:${teamOf(w.fid)}"><div class="crown">👑</div><img src="${portraitURL(w)}" alt=""><b>${esc(displayName(w))}</b><small>封盤賠率 ${R.odds.toFixed(1)} 倍 · ${Math.round(R.time)} 秒</small></div>
     <div>
       <div class="net ${net >= 0 ? 'plus' : 'minus'}" id="netNum" data-to="${net}">${net >= 0 ? '+' : ''}0</div>
       <div class="ledger"><span>收入 <b class="plus">+${R.payout}</b></span>${sp.bet ? `<span>下注 <b>−${sp.bet}</b></span>` : ''}${sp.iv ? `<span>介入 <b>−${sp.iv}</b></span>` : ''}${sp.scout ? `<span>打聽 <b>−${sp.scout}</b></span>` : ''}${R.fine ? `<span>罰款 <b>−${R.fine}</b></span>` : ''}${R.fee ? `<span>場地費 <b>−${R.fee}</b></span>` : ''}</div>
@@ -410,7 +421,7 @@ function renderCupOver(el) {
   el.innerHTML = `<div class="panel overbox cup">
     <h2 class="title">${GAME.won ? '🏆 錦標賽結束' : '💀 遊戲結束'}</h2>
     <p class="sub" style="font-size:18px">${esc(GAME.overMsg)}</p>
-    ${GAME.won ? `<div class="cupend"><div class="champ" style="--team:${seedColor(ch)}"><div class="crown">👑</div><img src="${portraitURL(ch.sp)}" alt=""><b>${esc(displayName(ch))}</b></div>
+    ${GAME.won ? `<div class="cupend"><div class="champ" style="--team:${seedColor(ch)}"><div class="crown">👑</div><img src="${portraitURL(ch)}" alt=""><b>${esc(displayName(ch))}</b></div>
       <div class="rank"><small>評價</small><b class="r${rank}">${rank}</b><small>帶走 ${GAME.gold} 金幣（起始 ${ECON.start}）</small></div></div>` : ''}
     <table><tr><th>場次</th><th>結果</th><th>賠率</th><th>你</th></tr>${rows || '<tr><td colspan="4">—</td></tr>'}</table>
     <div class="btns"><button class="btn gold big" data-go="start">↻ 再玩一次</button><button class="btn big ghost" data-go="title">回標題</button></div>

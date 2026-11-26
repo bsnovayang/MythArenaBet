@@ -1,7 +1,7 @@
 'use strict';
 // =====================================================================
 // species.js — 生物數值、名字、經濟數字（平衡面板改的就是這裡）
-// hp 血量｜atk 每下傷害｜cd 攻擊間隔（秒）｜spd 移動速度（格/秒）｜jump 起跳速度（重力 800，340 ≈ 跳 72 格）
+// hp 血量｜atk 每下傷害｜cd 攻擊間隔（秒）｜spd 移動速度（格/秒）｜jump 起跳速度（重力 1100，480 ≈ 跳 105 格）
 // reach 攻擊距離（從身體邊緣算）｜w、h 身體大小（格）｜weight 越重越不容易被打飛｜fly 飛行體力（秒，0 = 不會飛）
 // =====================================================================
 
@@ -10,15 +10,15 @@ const SPECIES = {
               trait: '分裂', desc: '血量降到 2/3、1/3 時各分裂出一隻小史萊姆' },
   goblin:   { name: '哥布林', hp: 160, atk: 7,  cd: 0.55, spd: 95, jump: 345, reach: 5, w: 10, h: 16, weight: 0.8, fly: 0,
               trait: '撿東西', desc: '會搶場上的藥水，回血加倍' },
-  griffin:  { name: '獅鷲',   hp: 190, atk: 12, cd: 1.0,  spd: 85, jump: 320, reach: 6, w: 20, h: 16, weight: 1.0, fly: 5,
+  griffin:  { name: '獅鷲',   hp: 190, atk: 12, cd: 1.0,  spd: 120, jump: 480, reach: 10, w: 44, h: 54, weight: 1.0, fly: 5,
               trait: '俯衝', desc: '從上方俯衝，傷害 1.6 倍；飛行體力用完要落地休息',
               active: { name: '旋風', mp: 50, cd: 8, wind: 0.35, power: 1.3, color: '#bfe8ff',
                         desc: '振翅捲起往前推進的龍捲風，把碰到的敵人捲上天，飛行中的會被打落' } },
-  gargoyle: { name: '石像鬼', hp: 240, atk: 12, cd: 1.0,  spd: 60, jump: 320, reach: 5, w: 16, h: 18, weight: 1.4, fly: 3,
+  gargoyle: { name: '石像鬼', hp: 240, atk: 12, cd: 1.0,  spd: 90, jump: 480, reach: 9, w: 30, h: 52, weight: 1.4, fly: 3,
               trait: '石化', desc: '落地休息時變成石頭，受到的傷害只剩 1/4',
-              active: { name: '落石重擊', mp: 60, cd: 9, wind: 0.25, power: 2.4, radius: 64, color: '#d8d0b8',
+              active: { name: '落石重擊', mp: 60, cd: 9, wind: 0.25, power: 2.4, radius: 100, color: '#d8d0b8',
                         desc: '跳上高處化成石頭砸下，震波擊飛附近所有敵人（砸下時只受 1/4 傷害）' } },
-  werewolf: { name: '狼人',   hp: 180, atk: 9,  cd: 0.8,  spd: 85, jump: 420, reach: 6, w: 14, h: 22, weight: 1.1, fly: 0,
+  werewolf: { name: '狼人',   hp: 180, atk: 9,  cd: 0.8,  spd: 125, jump: 560, reach: 9, w: 26, h: 64, weight: 1.1, fly: 0,
               trait: '狂暴', desc: '血量低於一半時攻擊 1.5 倍、速度 1.3 倍',
               active: { name: '撕裂突進', mp: 40, cd: 6, wind: 0.25, power: 2, bleed: 4, color: '#ff6a4a',
                         desc: '蹲低蓄力後向前猛衝，撕裂路上所有敵人（2 倍傷害＋流血 4 秒）' } },

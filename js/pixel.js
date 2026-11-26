@@ -163,90 +163,7 @@ function buildBack() {
   BACK = B.d.slice();
 }
 
-// ---------------------------------------------------------------------
-// 選手的點陣動畫
-// ---------------------------------------------------------------------
-const SPRITES = {
-  werewolf(B, b, t) {
-    const X = Math.round(b.x), Y = Math.round(b.y), f = b.face;
-    const fur = b.berserk ? '#93412c' : '#7a5232', dark = b.berserk ? '#5e2418' : '#4b3220', belly = '#b08a62';
-    const air = !b.onGround && !b.flying, run = b.moving ? Math.sin(t * 16) : 0;
-    const ls = air ? 2 : run * 3;
-    // 腿（反關節）
-    B.line(X - 2, Y - 8, X - 3 - ls, Y - 1, dark, 1); B.line(X - 1, Y - 8, X - 2 - ls, Y - 1, dark, 1);
-    B.line(X + 2, Y - 8, X + 2 + ls, Y - 1, fur, 1); B.line(X + 1, Y - 8, X + 1 + ls, Y - 1, fur, 1);
-    // 尾巴
-    B.line(X - f * 4, Y - 10, X - f * 8, Y - 12 + Math.round(run), dark, 1);
-    // 身體
-    B.ell(X, Y - 12, 4.5, 6, fur);
-    B.ell(X + f * 1.5, Y - 11, 2, 3.5, belly);
-    // 頭
-    const hy = Y - 19 + (b.moving ? Math.round(Math.abs(run)) : 0);
-    B.ell(X + f * 2, hy, 3.5, 3, fur);
-    B.rect(f > 0 ? X + 4 : X - 6, hy, 3, 2, fur);                    // 嘴巴
-    B.line(X - f * 0.5, hy - 2, X - f * 1.5, hy - 5, dark, 1);       // 耳朵
-    B.line(X + f * 2, hy - 2, X + f * 2, hy - 5, dark, 1);
-    // 手爪
-    if (b.atkT > 0) { B.line(X + f * 2, Y - 14, X + f * 9, Y - 13, fur, 1); B.set(X + f * 10, Y - 14, '#f2eadb', 1); B.set(X + f * 10, Y - 12, '#f2eadb', 1); }
-    else B.line(X + f * 2, Y - 14, X + f * 4, Y - 8 + Math.round(run), fur, 1);
-  },
-  werewolfEyes(B, b) {
-    const X = Math.round(b.x), Y = Math.round(b.y), f = b.face, hy = Y - 19 + (b.moving ? Math.round(Math.abs(Math.sin(b.anim * 16))) : 0);
-    B.set(X + f * 3, hy - 1, b.berserk ? '#ff3030' : '#ffd34d', 1);
-    B.set(X + f * 6, hy, '#2a1a10', 1);                              // 鼻子
-  },
-  griffin(B, b, t) {
-    const X = Math.round(b.x), Y = Math.round(b.y), f = b.face;
-    const gold = '#c8963e', dark = '#8e6426', wing = '#a8762c', white = '#f2ecdc';
-    const fly = b.flying, flap = fly ? Math.sin(t * 15) : 0;
-    const run = b.moving ? Math.sin(t * 14) : 0;
-    // 後面的翅膀
-    if (fly) B.poly([{ x: X - f * 2, y: Y - 10 }, { x: X + f * 3, y: Y - 10 }, { x: X - f * 5, y: Y - 11 - 9 * flap }], dark);
-    // 腿
-    if (!fly) { B.line(X - 4, Y - 4, X - 4 - run * 2, Y - 1, dark, 1); B.line(X + 4, Y - 4, X + 4 + run * 2, Y - 1, dark, 1); }
-    else { B.line(X - 3, Y - 4, X - f * 6, Y - 3, dark, 1); }
-    // 尾巴
-    B.line(X - f * 7, Y - 8, X - f * 11, Y - 11 + Math.round(run), dark, 1);
-    B.rect(f > 0 ? X - 13 : X + 11, Y - 13 + Math.round(run), 2, 2, white);
-    // 身體
-    B.ell(X, Y - 7, 8, 4.5, gold);
-    // 頭
-    B.ell(X + f * 8, Y - 11, 3.5, 3.5, white);
-    B.set(X + f * 12, Y - 11, '#f2b33d', 1); B.set(X + f * 12, Y - 10, '#f2b33d', 1); B.set(X + f * 13, Y - 10, '#d08a20', 1);
-    // 前面的翅膀
-    if (fly) B.poly([{ x: X - f * 3, y: Y - 9 }, { x: X + f * 3, y: Y - 9 }, { x: X - f * 7, y: Y - 9 - 11 * flap }, { x: X - f * 9, y: Y - 8 - 8 * flap }], wing);
-    else B.poly([{ x: X - f * 5, y: Y - 10 }, { x: X + f * 3, y: Y - 10 }, { x: X - f * 8, y: Y - 6 }], wing);
-  },
-  griffinEyes(B, b) { const X = Math.round(b.x), Y = Math.round(b.y); B.set(X + b.face * 9, Y - 12, '#1c1410', 1); },
-  gargoyle(B, b, t) {
-    const X = Math.round(b.x), Y = Math.round(b.y), f = b.face, st = b.stone;
-    const body = st ? '#a4a198' : '#6f7884', dark = st ? '#7c7a72' : '#464d57', wingC = st ? '#8e8b83' : '#3c424c';
-    const fly = b.flying, flap = fly ? Math.sin(t * 13) : 0, run = b.moving ? Math.sin(t * 12) : 0;
-    // 翅膀（蝙蝠翼）
-    if (fly) {
-      B.poly([{ x: X - f * 1, y: Y - 13 }, { x: X - f * 10, y: Y - 16 - 7 * flap }, { x: X - f * 9, y: Y - 10 - 3 * flap }, { x: X - f * 5, y: Y - 9 }], wingC);
-      B.poly([{ x: X + f * 1, y: Y - 13 }, { x: X + f * 8, y: Y - 17 - 7 * flap }, { x: X + f * 7, y: Y - 11 - 3 * flap }], wingC);
-    } else B.poly([{ x: X - f * 1, y: Y - 14 }, { x: X - f * 7, y: Y - 19 }, { x: X - f * 8, y: Y - 9 }, { x: X - f * 4, y: Y - 7 }], wingC);
-    // 腳
-    if (st) B.rect(X - 5, Y - 3, 10, 3, dark);                         // 石化：底座
-    else { B.rect(X - 3 - Math.round(run), Y - 4, 2, 4, dark); B.rect(X + 1 + Math.round(run), Y - 4, 2, 4, dark); }
-    // 身體、頭
-    B.ell(X, Y - 8, 4.5, 5, body);
-    B.ell(X + f * 1, Y - 14.5, 3.5, 3, body);
-    B.line(X - 1, Y - 17, X - 3, Y - 20, dark, 1); B.line(X + 3, Y - 17, X + 4, Y - 20, dark, 1);   // 角
-    // 手爪
-    if (b.atkT > 0 && !st) B.line(X + f * 2, Y - 10, X + f * 8, Y - 10, body, 1);
-    else B.line(X + f * 3, Y - 10, X + f * 4, Y - 6, dark, 1);
-    if (st) { B.line(X - 1, Y - 12, X + 1, Y - 7, dark, 1); B.line(X + 2, Y - 16, X + 1, Y - 14, dark, 1); }   // 裂痕
-  },
-  gargoyleEyes(B, b) {
-    if (b.stone) return;
-    const X = Math.round(b.x), Y = Math.round(b.y), f = b.face;
-    B.set(X + f * 3, Y - 15, '#ff4a3a', 1); B.set(X + f * 1, Y - 15, '#ff4a3a', 1);
-  },
-  // 還沒畫的物種：先用圓餅代替
-  generic(B, b) { const X = Math.round(b.x), Y = Math.round(b.y); B.ell(X, Y - b.h / 2, b.w / 2, b.h / 2, '#8888aa'); },
-};
+// 選手的點陣動畫在 sprites.js
 
 let F_NOW = null;
 
@@ -258,22 +175,22 @@ function drawSkillFx(F, t, behind) {
   for (const v of F.vfx) {
     const k = v.t / v.dur;
     if (v.kind === 'cast' && behind) {                                 // 腳下的光圈＋往上飄的光點
-      const r = 4 + k * 14;
+      const r = 6 + k * 22;
       for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283; PXB.set(v.x + Math.cos(a) * r, v.y - 1 + Math.sin(a) * r * .3, i % 2 ? v.col : '#ffffff'); }
-      for (let i = 0; i < 8; i++) PXB.set(v.x - 10 + R(i, 1) * 20, v.y - 4 - k * (10 + R(i, 2) * 18), v.col);
+      for (let i = 0; i < 12; i++) PXB.set(v.x - 16 + R(i, 1) * 32, v.y - 4 - k * (16 + R(i, 2) * 28), v.col);
     } else if (v.kind === 'slash' && !behind) {                        // 三道爪痕
-      const len = 6 + k * 8, cx = Math.round(v.x), cy = Math.round(v.y);
+      const len = 10 + k * 14, cx = Math.round(v.x), cy = Math.round(v.y);
       for (let i = -1; i <= 1; i++) {
         const c = k < .5 ? '#ffffff' : '#ff6a4a';
-        PXB.line(cx - v.dir * len * .5 + i * 3, cy - len * .6 + i, cx + v.dir * len * .5 + i * 3, cy + len * .6 + i, c);
+        PXB.line(cx - v.dir * len * .5 + i * 4, cy - len * .6 + i, cx + v.dir * len * .5 + i * 4, cy + len * .6 + i, c);
       }
     } else if (v.kind === 'ring' && !behind) {                         // 震波
-      const rx = v.r * (.25 + k * .9), ry = 3 + k * 6;
-      for (let i = 0; i < 64; i++) { const a = i / 64 * 6.283, s = Math.sin(a); if (s > .2) continue; PXB.set(v.x + Math.cos(a) * rx, v.y + s * ry, k < .5 ? '#fff4d8' : '#c8b898'); }
+      const rx = v.r * (.25 + k * .9), ry = 4 + k * 9;
+      for (let i = 0; i < 110; i++) { const a = i / 110 * 6.283, s = Math.sin(a); if (s > .2) continue; PXB.set(v.x + Math.cos(a) * rx, v.y + s * ry, k < .5 ? '#fff4d8' : '#c8b898'); }
       if (k < .3) for (let i = -2; i <= 2; i++) PXB.line(v.x + i * 6, v.y, v.x + i * 9, v.y + 3 + Math.abs(i), '#3a2e24');   // 地面裂痕
     } else if (v.kind === 'dust' && !behind) {                         // 塵土往外噴
       for (let i = 0; i < 26; i++) {
-        const dir = R(i, v.seed) < .5 ? -1 : 1, sp = 30 + R(i, v.seed + 1) * 70, up = 40 + R(i, v.seed + 2) * 80, tt = v.t;
+        const dir = R(i, v.seed) < .5 ? -1 : 1, sp = 40 + R(i, v.seed + 1) * 110, up = 60 + R(i, v.seed + 2) * 110, tt = v.t;
         const x = v.x + dir * sp * tt, y = v.y - up * tt + 160 * tt * tt;
         if (y <= v.y) PXB.set(x, y, i % 3 ? '#a89880' : '#d8ccb0');
       }
@@ -281,9 +198,9 @@ function drawSkillFx(F, t, behind) {
   }
   if (behind) return;
   for (const p of F.projs) if (p.kind === 'gale') {                    // 旋風柱
-    const fade = p.t > p.life - .3 ? (p.life - p.t) / .3 : 1, H = 54 * Math.min(1, p.t * 4) * fade;
+    const fade = p.t > p.life - .3 ? (p.life - p.t) / .3 : 1, H = 92 * Math.min(1, p.t * 4) * fade;
     for (let h = 0; h < H; h += 1.5) {
-      const w = 3 + h * .2, a = t * 16 - h * .32;
+      const w = 4 + h * .2, a = t * 16 - h * .22;
       PXB.set(p.x + Math.cos(a) * w, p.y - h, h % 3 < 1.5 ? '#f0faff' : '#9fd0ef');
       PXB.set(p.x + Math.cos(a + 3.14) * w * .7, p.y - h, '#cfe8f8');
     }
@@ -292,7 +209,8 @@ function drawSkillFx(F, t, behind) {
 }
 
 function drawBody(b, t, teamCol) {
-  const draw = SPRITES[b.sp] || SPRITES.generic;
+  const eng = isEngine(b.sp);                                          // 引擎式：自帶明暗和外框
+  const draw = eng ? drawEngine : SPRITES[b.sp] || SPRITES.generic;
   if (b.dead) {
     if (b.deadT > 1.6 || (b.deadT > .8 && Math.floor(b.deadT * 10) % 2)) return;
     draw(SPR, b, 0);
@@ -313,21 +231,20 @@ function drawBody(b, t, teamCol) {
   let body = b, at = b.anim;
   if (sk && sk.phase === 'wind') { body = { ...b, y: b.y + (b.sp === 'werewolf' ? 2 : 0), atkT: b.sp === 'werewolf' ? 1 : 0 }; at = b.anim * 2.5; }
   draw(SPR, body, at);
-  SPR.rim();
-  if (SPRITES[b.sp + 'Eyes']) SPRITES[b.sp + 'Eyes'](SPR, body);
+  if (!eng) { SPR.rim(); if (SPRITES[b.sp + 'Eyes']) SPRITES[b.sp + 'Eyes'](SPR, body, at); }
   if (b.hurtT > 0) SPR.map(() => C('#ffffff'));
   // 施放技能時外框發出技能的顏色（蓄力時閃爍）
   const glow = sk && A && (sk.phase !== 'wind' || Math.floor(t * 16) % 2);
-  SPR.outline(glow ? A.color : '#120c10');
+  if (glow) SPR.outline(A.color); else if (!eng) SPR.outline('#120c10');
   SPR.blitTo(PXB);
   if (sk && sk.phase === 'slam') for (let i = 0; i < 5; i++) {
-    const lx = Math.round(b.x) - 6 + i * 3, ly = Math.round(b.y - b.h) - 4;
-    PXB.line(lx, ly - 4 - (i % 2) * 5, lx, ly - 14 - (i % 3) * 4, i % 2 ? '#f0e6c8' : '#9a9488');
+    const lx = Math.round(b.x) - 10 + i * 5, ly = Math.round(b.y - b.h) - 4;
+    PXB.line(lx, ly - 4 - (i % 2) * 7, lx, ly - 20 - (i % 3) * 6, i % 2 ? '#f0e6c8' : '#9a9488');
   }
   // 頭上的血條和代表色
   if (b.mini) return;
-  const X = Math.round(b.x), top = Math.round(b.y - b.h) - 7 - (b.sp === 'werewolf' ? 2 : 0);
-  const w = 14, hpw = Math.max(0, Math.round(w * b.hp / b.maxHp));
+  const X = Math.round(b.x), top = Math.round(b.y - b.h) - 9;
+  const w = 24, hpw = Math.max(0, Math.round(w * b.hp / b.maxHp));
   for (let i = -1; i <= w; i++) { PXB.set(X - w / 2 + i, top - 1, '#120c10'); PXB.set(X - w / 2 + i, top + 2, '#120c10'); }
   PXB.set(X - w / 2 - 1, top, '#120c10'); PXB.set(X - w / 2 - 1, top + 1, '#120c10'); PXB.set(X + w / 2, top, '#120c10'); PXB.set(X + w / 2, top + 1, '#120c10');
   for (let i = 0; i < w; i++) { const c = i < hpw ? teamCol : '#3a2a2a'; PXB.set(X - w / 2 + i, top, c); PXB.set(X - w / 2 + i, top + 1, i < hpw ? mixU(C(teamCol), 0xff000000, .3) : C('#2a1e1e')); }

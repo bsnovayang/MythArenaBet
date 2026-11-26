@@ -111,7 +111,7 @@ function draw(t, real) {
   for (const b of F.bodies) {
     if (b.dead || b.mini) continue;
     const f = fighter(b.fid); if (!f) continue;
-    const x = b.x * K, y = (b.y - b.h - 11) * K;
+    const x = b.x * K, y = (b.y - b.h - 13) * K;
     ctx.lineWidth = 3 * u; ctx.strokeStyle = 'rgba(10,6,12,.9)'; ctx.strokeText(f.name, x, y);
     ctx.fillStyle = cm[b.fid]; ctx.fillText(f.name, x, y);
   }

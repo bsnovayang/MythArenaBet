@@ -15,7 +15,8 @@ function makeFighter(sp) {
   const name = NAMES[sp].find(n => !used.has(n)) || NAMES[sp][NEXT_FID % NAMES[sp].length] + '二世';
   const v = (a, b) => Math.round(rand(a, b) * 100) / 100;
   const f = { fid: NEXT_FID++, sp, name, nick: null, wins: 0, streak: 0, pop: 0, injury: 0, cond: 'normal', out: 0,
-    mods: { hp: v(.9, 1.1), atk: v(.9, 1.1), spd: v(.92, 1.08) } };
+    mods: { hp: v(.9, 1.1), atk: v(.9, 1.1), spd: v(.92, 1.08) },
+    theme: typeof ENGINES !== 'undefined' && ENGINES[sp] ? pick(ENGINES[sp].themes) : null };
   GAME.all.push(f);
   return f;
 }
@@ -63,7 +64,7 @@ function startRound() {
 function entryFor(f, publicView) {
   const st = publicStats(f);
   let hp = st.hp, atk = st.atk;
-  const e = { fid: f.fid, sp: f.sp, name: displayName(f), hp, atk, spd: st.spd };
+  const e = { fid: f.fid, sp: f.sp, name: displayName(f), hp, atk, spd: st.spd, theme: f.theme };
   if (GAME.iv.mp && GAME.iv.mp[f.fid]) e.mp0 = 100;                  // 偷灌 MP（公開）
   if (!publicView) {
     const m = COND[f.cond].mul; e.hp *= m; e.atk *= m;
