@@ -78,7 +78,8 @@ function badges(f) {
   else if (f === GAME.champ) b.push(`<span class="badge hot">👑 衛冕者${f.streak >= 2 ? ` ${f.streak} 連勝` : ''}</span>`);
   else b.push('<span class="badge">🆕 挑戰者</span>');
   if (f.injury > 0.01) b.push(`<span class="badge bad">🩹 帶傷 −${Math.round(f.injury * 100)}%</span>`);
-  if (GAME.scouted) b.push(`<span class="badge ${f.cond === 'good' ? 'good' : f.cond === 'bad' ? 'bad' : ''}">🕵 狀態${COND[f.cond].label}</span>`);
+  const seen = GAME.mode === 'cup' && f.condKnown;
+  if (GAME.scouted || seen) b.push(`<span class="badge ${f.cond === 'good' ? 'good' : f.cond === 'bad' ? 'bad' : ''}" title="${seen ? '上一場看到的' : '打聽到的'}">${seen ? '👀' : '🕵'} 狀態${COND[f.cond].label}</span>`);
   if (GAME.scouted && GAME.house && GAME.house.fid === f.fid) b.push('<span class="badge secret">🕶 莊家盯上</span>');
   if (iv.buff[f.fid]) b.push(`<span class="badge good">💪 加油 ×${iv.buff[f.fid]}</span>`);
   if (iv.mp && iv.mp[f.fid]) b.push('<span class="badge good">🔮 MP 全滿開場</span>');
@@ -129,7 +130,7 @@ RENDER.bracket = el => {
   const slot = (f, r) => {
     if (!f) return '<div class="bslot empty">？</div>';
     const won = B[r + 1] && B[r + 1].includes(f), lost = !won && f.out > 0;
-    return `<div class="bslot${lost ? ' lost' : ''}${won ? ' won' : ''}" style="--team:${seedColor(f)}"><img src="${portraitURL(f.sp)}" alt=""><span>${esc(f.name)}${won ? ' <i class="ok">✓</i>' : ''}<small>${SPECIES[f.sp].name}${f.injury > .01 && !lost ? ` · 🩹${Math.round(f.injury * 100)}%` : ''}</small></span></div>`;
+    return `<div class="bslot${lost ? ' lost' : ''}${won ? ' won' : ''}" style="--team:${seedColor(f)}"><img src="${portraitURL(f.sp)}" alt=""><span>${esc(f.name)}${won ? ' <i class="ok">✓</i>' : ''}<small>${SPECIES[f.sp].name}${f.injury > .01 && !lost ? ` · 🩹${Math.round(f.injury * 100)}%` : ''}${f.condKnown && !lost ? ` · <b class="cond ${f.cond}">${COND[f.cond].label}</b>` : ''}</small></span></div>`;
   };
   let cols = '';
   for (let r = 0; r < 3; r++) {
@@ -168,7 +169,7 @@ RENDER.vs = el => {
     </div>`;
   const scout = GAME.scouted
     ? `<div class="scoutmsg">🕵 ${GAME.house ? `聽說莊家盯上了 <b>${esc(fighter(GAME.house.fid).name)}</b>。` : '這場莊家好像沒有動作。'}狀態已經標在卡片上。</div>`
-    : `<button class="btn" data-go="scout" ${GAME.gold < ECON.scout ? 'disabled' : ''}>🕵 打聽　${coin(ECON.scout)}</button>`;
+    : `<button class="btn" data-go="scout" ${GAME.gold < ECON.scout ? 'disabled' : ''}>🕵 ${GAME.field.every(f => f.condKnown) ? '打聽莊家動向' : '打聽'}　${coin(ECON.scout)}</button>`;
   el.innerHTML = `${side(GAME.field[0], 0)}
     <div class="vsmid"><div class="vsstage">${matchLabel()}</div><div class="vs">VS</div>${scout}
       <button class="btn ghost" data-go="watch">👀 觀望這場</button>
@@ -427,7 +428,8 @@ function showRules() {
   dialog(`<div class="panel dbox"><h2>規則${cup ? '（錦標賽）' : '（大亂鬥）'}</h2><ul>
     ${cup ? `<li>8 位選手 1 對 1 淘汰賽：8 強 → 4 強 → 決賽，一局 7 場。晉級的選手會帶著傷進下一輪。</li>
     <li>每場：<b>對戰表 → VS → 下注（或觀望）→ 幕後操作 → 開賽 → 結算</b>。押中拿「賭金 × 封盤賠率」。</li>
-    <li>8 強打完要繳場地費 ${ECON.cupFee}。打完決賽依帶走的金幣評價（S～D）。</li>`
+    <li>8 強打完要繳場地費 ${ECON.cupFee}。打完決賽依帶走的金幣評價（S～D）。</li>
+    <li><b>狀態整屆固定</b>。看完一場比賽（有押、觀望都算）就會知道兩邊的狀態（👀）。賠率不反映狀態，先觀望再押是一種策略。</li>`
     : `<li>一局 ${ECON.rounds} 輪，每輪大亂鬥，<b>最後站著的贏</b>。輸的選手直接淘汰，冠軍下一輪回來衛冕。</li>
     <li>每輪：<b>選手休息室 → 下注 → 幕後操作 → 開賽 → 結算</b>。押中拿「賭金 × 封盤賠率」。</li>
     <li>第 ${ECON.feeRound} 輪結束要繳場地費 ${ECON.fee}。</li>`}

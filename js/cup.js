@@ -3,6 +3,7 @@
 // cup.js — 主模式：1 對 1 錦標賽（一局 = 一個錦標賽）
 // 8 強（4 場）→ 4 強（2 場）→ 決賽（1 場），每場都能下注或觀望
 // 晉級的選手帶著這場的傷進下一輪；輸的淘汰
+// 狀態整屆固定：看完一場（有押、觀望、跳過都算）就知道兩邊的狀態 → 先觀望再押是一種策略
 // 下注、介入、封盤、結算的共用部分在 run.js
 // =====================================================================
 
@@ -16,7 +17,12 @@ function newCup() {
     house: null, result: null, history: [], spend: null, won: false, overMsg: '',
   });
   const seeds = [];
-  for (let i = 0; i < 8; i++) seeds.push(makeFighter(ACTIVE[i % ACTIVE.length]));
+  for (let i = 0; i < 8; i++) {
+    const f = makeFighter(ACTIVE[i % ACTIVE.length]), r = Math.random();
+    f.cond = r < 0.25 ? 'good' : r < 0.75 ? 'normal' : 'bad';     // 整屆固定
+    f.condKnown = false;
+    seeds.push(f);
+  }
   GAME.bracket = [shuffle(seeds), [], [], []];                       // bracket[3] = 冠軍
   GAME.cupRound = 0; GAME.matchIdx = 0;
   startMatch();
@@ -30,7 +36,6 @@ function startMatch() {
   const list = GAME.bracket[GAME.cupRound];
   GAME.field = [list[GAME.matchIdx * 2], list[GAME.matchIdx * 2 + 1]];
   GAME.round = matchNo();
-  for (const f of GAME.field) { const r = Math.random(); f.cond = r < 0.25 ? 'good' : r < 0.75 ? 'normal' : 'bad'; }
   Object.assign(GAME, { phase: 'bet', pick: null, bet: null, scouted: false, closing: null, result: null,
     iv: { buff: {}, mp: {}, frame: null, bribe: false, lava: false }, spend: { scout: 0, bet: 0, iv: 0 } });
   GAME.seed = newSeed();
@@ -57,6 +62,9 @@ function finishCupMatch(F) {
   else if (bet.fid === F.winner) { R.payout = Math.floor(bet.amount * odds); GAME.gold += R.payout; R.lines.push(`💰 押中了！${bet.amount} × ${odds.toFixed(1)} = ${R.payout}`); }
   else R.lines.push(`💸 沒押中，賭金 ${bet.amount} 歸莊家。`);
   secretLines(R);
+  const seen = GAME.field.filter(f => !f.condKnown);
+  for (const f of GAME.field) f.condKnown = true;                    // 看完比賽就知道狀態
+  if (seen.length) R.lines.push(`👀 看完這場：${GAME.field.map(f => `${f.name} 狀態${COND[f.cond].label}`).join('、')}`);
   if (iv.bribe && !iv.bribeCaught) R.lines.push('🧑‍⚖️ 裁判收了錢，有照辦。');
   if (GAME.house) R.lines.push(`🕶 這場莊家對 ${displayName(fighter(GAME.house.fid))} 動了手腳。`);
 
